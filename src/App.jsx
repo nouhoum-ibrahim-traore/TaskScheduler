@@ -17,7 +17,35 @@ export default function App() {
   const [editingTask,
     setEditingTask] =
     useState(null);
+  useEffect(() => {
 
+    const unlock = () => {
+
+      // débloque audio
+      const audio = new Audio("");
+      audio.play().catch(err => {
+        console.log("Audio bloqué:", err);
+      });
+
+      // débloque speech synthesis
+      const utterance =
+        new SpeechSynthesisUtterance(" ");
+
+      speechSynthesis.speak(utterance);
+
+      window.removeEventListener(
+        "click",
+        unlock
+      );
+
+    };
+
+    window.addEventListener(
+      "click",
+      unlock
+    );
+
+  }, []);
   useEffect(() => {
 
     const saved =
@@ -99,42 +127,48 @@ export default function App() {
   }
   async function triggerReminder(task) {
 
-  showNotification(task);
+    showNotification(task);
 
-  const message = `Il est temps de commencer ${task.title}`;
+    const message = `Il est temps de commencer ${task.title}`;
 
-  let startTime = Date.now();
+    let startTime = Date.now();
 
-  const speak = () => {
+    const speak = () => {
 
-    const speech = new SpeechSynthesisUtterance(message);
+      if (!("speechSynthesis" in window)) return;
 
-    speech.lang = "fr-FR";
-    speech.rate = 1;
+      speechSynthesis.cancel();
 
-    speechSynthesis.speak(speech);
+      const speech =
+        new SpeechSynthesisUtterance(message);
 
-  };
+      speech.lang = "fr-FR";
+      speech.rate = 1;
 
-  // 🔁 lancer immédiatement
-  speak();
+      setTimeout(() => {
+        speechSynthesis.speak(speech);
+      }, 100);
 
-  // 🔁 répéter la voix
-  const interval = setInterval(() => {
-
-    const elapsed = Date.now() - startTime;
-
-    if (elapsed >= 60000) {
-      clearInterval(interval);
-      speechSynthesis.cancel(); // stop la voix
-      return;
-    }
-
+    };
+    // 🔁 lancer immédiatement
     speak();
 
-  }, 5000); // répète toutes les 5 secondes
+    // 🔁 répéter la voix
+    const interval = setInterval(() => {
 
-}
+      const elapsed = Date.now() - startTime;
+
+      if (elapsed >= 60000) {
+        clearInterval(interval);
+        speechSynthesis.cancel(); // stop la voix
+        return;
+      }
+
+      speak();
+
+    }, 5000); // répète toutes les 5 secondes
+
+  }
 
   useEffect(() => {
 
@@ -223,7 +257,11 @@ export default function App() {
           editTask
         }
       />
-
+      <button onClick={() => {
+        alert("Assistant activé 🔊");
+      }}>
+        Activer les rappels vocaux
+      </button>
     </div>
   );
 }
